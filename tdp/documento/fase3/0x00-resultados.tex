@@ -1,9 +1,9 @@
 \section{Desarrollo}
 \subsection{Construcción de la caja}
-\loremipsum
+La caja fue construida con MDF de $20 \times 20$ cm; con $5$ mm de espesor. Se realizaron cortes de piezas complejas haciendo uso de una cortadora láser, se ensamblaron las piezas de acuerdo a un CAD previamente diseñado, y se realizó un acabado con pintura en aerosol; decorando la caja con fomy de color amarillo y gris; teniendo el logo del proyecto en la parte frontal inferior. 
 
 \subsection{Programación de la base de datos}
-Para realizar la base de datos, se realizó un ejercicio de tablas y relaciones entre ellas (MOSTRAR ANEXO). A partir de esto, se realizarón correcciones triviales, dejando el siguiente modelo entidad-relación que construye la base de datos final \ref{fig:bd-final}.
+Para realizar la base de datos, se realizó un ejercicio de tablas y relaciones entre ellas (véase \ref{anx:er-completo}). A partir de esto, se realizarón correcciones triviales, dejando el siguiente modelo entidad-relación que construye la base de datos final (\figref{fig:bd-final}).
 
 % Simplified ER at full text width; the complete diagram (with attributes) is an annex
 \end{multicols}
@@ -127,3 +127,5 @@ Para realizar la base de datos, se realizó un ejercicio de tablas y relaciones 
 Haciendo uso de este modelo, se construyó la base de datos en AIVEN, la cual se encuentra en la nube y es accesible desde cualquier lugar. La base de datos contiene todas las tablas necesarias para almacenar la información de los usuarios, equipos, cajas, sensores, actuadores y demás elementos del sistema. Además, se implementaron las relaciones entre las tablas para garantizar la integridad de los datos y facilitar las consultas necesarias para el funcionamiento del sistema. 
 
 Cabe destacar que la base de datos fue transformada para tenerla en la 3FN (Tercera Forma Normal), lo que permite reducir la redundancia de datos y mejorar la eficiencia en las consultas; prevenir anomalías. Esto se logró mediante la normalización de las tablas y la eliminación de dependencias funcionales innecesarias, pasando de un modelo de tablas a la versión que vemos en la versión final.
+
+Además, se realizó una integración con inteligencia artificial haciendo uso de Google Colab. Un modelo de lenguaje (Qwen2.5-3B-Instruct) se ejecuta en una TPU de Colab mediante vLLM y se expone como servicio HTTP con un túnel ngrok. Las consultas se modelan en la tabla ConsultasIA, que guarda la pregunta, la respuesta y la fecha de cada consulta.

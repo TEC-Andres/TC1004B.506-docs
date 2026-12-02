@@ -11,7 +11,7 @@ Se propone hacer uso de la metodología ágil SCRUM, la cual permite un desarrol
 Para garantizar el funcionamiento y la calidad del proyecto, se emplearán diversas técnicas y herramientas de ingeniería. Principalmente, en el desarrollo del proyecto se utilizó el control de versiones de Git, el cual permite llevar un registro de los cambios realizados en el código. Tambien de la herramienta platformIO, la cual permite la integración de distintos builds del propio firmware del proyecto, creación de librerías y la integración con cualquier IDE de desarrollo. Para documentación, se utilizó \LaTeX, el cuál permite crear documentos de alta calidad tipográfica, facilitando la manutención de un formato uniforme y profesional. De diseño, se hizo uso de SolidWorks, el cuál nos permitió diseñar la caja en sí. Por último, para realizar cortes de la caja, se utilizó software especializado de cortadura láser, el cual nos permitió realizar cortes precisos y de alta calidad en los materiales utilizados para la construcción de la caja.
 
 \subsection{Infraestructura}
-En sí, el proyecto sigue una infraestructura de desarrollo IoT basada en nube. En AIVEN, se encuentra nuestra base de datos MySQL, la cual nos permite almacenar y gestionar los datos de las cajas de manera eficiente y segura. En el hardware, nosotros hicimos uso de una infraestructura digital en haciendo uso de ESPNOW. Un ESP maestro es el que le manda información a la base de datos, mientras que los ESPs esclavos son los que recogen la información de los sensores y se la envían al maestro. Esta información es enviada por medio de una serialización de datos; 64 bits de información son enviados en un paquete de datos, los cuales son deserializados por el maestro y enviados a la base de datos. 
+En sí, el proyecto sigue una infraestructura de desarrollo IoT basada en nube. En AIVEN, se encuentra nuestra base de datos MySQL, la cual nos permite almacenar y gestionar los datos de las cajas de manera eficiente y segura. En el hardware, nosotros hicimos uso de una infraestructura digital en haciendo uso de ESPNOW. Un ESP maestro es el que le manda información a la base de datos, mientras que los ESPs esclavos son los que recogen la información de los sensores y se la envían al maestro. Esta información es enviada por medio de una serialización binaria; cada nodo envía un paquete de 128 bits (16 bytes) con su estado completo. El maestro deserializa el paquete y, cada 3 segundos, envía los datos a la base de datos en filas de las tablas mediante una conexión MySQL directa por Wi-Fi (sin backend intermedio y sin usar JSON). La estructura del paquete se describe en la Tabla~\ref{tab:paquete}.
 
 \begin{center}
 \resizebox{\linewidth}{!}{%
@@ -34,8 +34,9 @@ En sí, el proyecto sigue una infraestructura de desarrollo IoT basada en nube. 
   \node[db] (DB) at (0,0) {\textbf{MySQL}\\[-1pt]\estado{Aiven}};
   \node[comp] (D) at (4.2,0) {\textbf{Dashboard}};
   \node[comp, fill=lvlRoleFill] (M) at (0,-2.6) {\textbf{ESP Maestro}\\[-1pt]\estado{Siempre prendido}};
-  \node[comp, fill=lvlToolFill!45] (E1) at (-1.8,-5.0) {\textbf{ESP Esclavo \#1}\\[-1pt]\estado{Dormido hasta mandar datos}};
-  \node[comp, fill=lvlToolFill!45] (E2) at (1.8,-5.0) {\textbf{ESP Esclavo \#2}\\[-1pt]\estado{Dormido hasta mandar datos}};
+  \node[comp, fill=lvlToolFill!45] (E1) at (-3.2,-5.0) {\textbf{ESP Esclavo \#1}\\[-1pt]\estado{Dormido hasta mandar datos}};
+  \node[comp, fill=lvlToolFill!45] (E2) at (0,-5.0) {\textbf{ESP Esclavo \#2}\\[-1pt]\estado{Dormido hasta mandar datos}};
+  \node[comp, fill=lvlToolFill!45] (E3) at (3.2,-5.0) {\textbf{ESP Esclavo \#3}\\[-1pt]\estado{Dormido hasta mandar datos}};
 
   % --- Capas (detras de los componentes) ---
   \begin{scope}[on background layer]
@@ -52,8 +53,9 @@ En sí, el proyecto sigue una infraestructura de desarrollo IoT basada en nube. 
   \draw[https] (DB.east) -- (D.west);
   \draw[wifi] ([xshift=-5mm]M.north) -- node[etq] {Wi-Fi} ([xshift=-5mm]DB.south);
   \draw[ro] ([xshift=5mm]DB.south) -- node[etq, text=red!70!black] {RO} ([xshift=5mm]M.north);
-  \draw[espnow] (E1.north) |- node[etq, pos=0.25] {64\,b} ([yshift=-1.5mm]M.west);
-  \draw[espnow] (E2.north) |- node[etq, pos=0.25] {128\,b} ([yshift=-1.5mm]M.east);
+  \draw[espnow] (E1.north) |- node[etq, pos=0.25] {128\,b}([yshift=-1.5mm]M.west);
+  \draw[espnow] (E2.north) -- node[etq, pos=0.5] {128\,b} (M.south);
+  \draw[espnow] (E3.north) |- node[etq, pos=0.25] {128\,b} ([yshift=-1.5mm]M.east);
 
   % --- Leyenda ---
   \matrix[below=4mm of Cd, anchor=north, column sep=2pt, ampersand replacement=\&, row sep=1pt,
@@ -70,5 +72,35 @@ En sí, el proyecto sigue una infraestructura de desarrollo IoT basada en nube. 
 
 Con esta infraestructura, se busca garantizar la eficiencia y confiabilidad del sistema, permitiendo una comunicación fluida entre los distintos componentes y asegurando que los datos recopilados por los sensores sean almacenados de manera segura en la base de datos para su posterior análisis y visualización en el dashboard.
 
+\begin{center}
+\captionof{table}{Estructura del paquete de 128 bits enviado por ESP-NOW (campos de mayor a menor bit).}
+\label{tab:paquete}
+\rowcolors{2}{rowgray}{white}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\centering\arraybackslash}p{1.1cm}|>{\raggedright\arraybackslash}X|}
+\hline
+\rowcolor{headerblue}
+\textcolor{white}{\textbf{Campo}} & \textcolor{white}{\textbf{Bits}} & \textcolor{white}{\textbf{Descripción}} \\
+\hline
+controladorID & 8 & Identificador del nodo (Controladores) \\
+luz & 10 & Lectura de la fotorresistencia LDR (0--1023) \\
+objeto & 1 & El TCRT5000 detecta un objeto (puerta cerrada) \\
+oscuridad & 1 & Luz por debajo del umbral \\
+deteccionConfirmada & 1 & Objeto detectado durante el tiempo mínimo de estabilidad \\
+alarma & 1 & Buzzer activo encendido \\
+buzzerPasivo & 1 & Tono del buzzer pasivo sonando \\
+ledRojo, ledVerde, ledAzul & 1 c/u & Estado del LED RGB \\
+origenUhf & 1 & 0 = tarjeta HF (MFRC522); 1 = etiqueta UHF (YRM100) \\
+autorizado & 1 & Acceso válido (apertura de la puerta) \\
+nombre & 4 & Reservado (siempre en 0; la base de datos guarda el dueño) \\
+tarjetaAlta & 32 & Bits altos del EPC UHF de 96 bits \\
+tarjetaBaja & 64 & Bits bajos del EPC UHF o UID HF de 32 bits \\
+\hline
+\textbf{Total} & \textbf{128} & \\
+\hline
+\end{tabularx}
+\end{center}
+
 \subsection{Recursos Utilizados}
-Previamente se menciono el uso de AIVEN, el cual es un servicio de base de datos en la nube que nos permite almacenar y gestionar los datos de manera eficiente. Más que nada, se utilizó su API para poder hacer uso de la base de datos de manera directa sin la necesidad de tener un servidor propio. Ademas de esto, se hizo uso de las herramientas de desarrollo (SDK) de la ESP32 para la programación de los microcontroladores. Y por último, para pruebas iniciales, se utilizó SwaggerAPI para poder hacer pruebas de la API de AIVEN y verificar que los datos se estaban enviando correctamente a la base de datos.
+Previamente se menciono el uso de AIVEN, el cual es un servicio de base de datos en la nube que nos permite almacenar y gestionar los datos de manera eficiente. Ademas de esto, se hizo uso de las herramientas de desarrollo (SDK) del ESP8266, presente en la placa NodeMCU v2 de todos los nodos, programada con PlatformIO y el framework Arduino. Por último, la comunicación con la base de datos se realizó con la librería MySQL Connector for Arduino (versión 1.2.0), instalada en el maestro y en el nodo RFID.
